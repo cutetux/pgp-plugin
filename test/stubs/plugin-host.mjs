@@ -2,12 +2,18 @@
 // so a test and the bundle under test (which inlines its own copy of this
 // module) see the same contacts, settings, storage and dialog answers.
 const state = (globalThis.__pluginHostStub ??= {
-  contacts: [], settings: {}, blobs: {}, storage: {}, confirms: [], confirmAnswer: true,
+  contacts: [], settings: {}, config: {}, blobs: {}, storage: {}, confirms: [], confirmAnswer: true,
+  prompts: [], promptAnswer: null, toasts: [], rerenders: [],
 });
 
 const host = {
   log: { info() {}, warn() {}, error() {}, debug() {} },
   plugin: { get settings() { return state.settings; } },
+  admin: { async getConfig(key) { return state.config[key]; } },
+  toast: {
+    warning(message) { state.toasts.push({ level: 'warning', message }); },
+    error(message) { state.toasts.push({ level: 'error', message }); },
+  },
   jmap: { async fetchBlob(id) { return state.blobs[id]; } },
   i18n: { t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key) },
   storage: {
@@ -17,6 +23,9 @@ const host = {
   ui: {
     // Records each question and answers it with state.confirmAnswer.
     async confirm(options) { state.confirms.push(options); return state.confirmAnswer; },
+    async prompt(options) { state.prompts.push(options); return state.promptAnswer; },
+    rerenderEmail() { state.rerenders.push('email'); },
+    rerenderFetchedEmails() { state.rerenders.push('fetched'); },
   },
 };
 export default host;

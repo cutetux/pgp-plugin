@@ -1,3 +1,5 @@
+import { BEGIN_PGP_MESSAGE } from './normalize.ts';
+
 export interface PgpDetectionResult {
   type: 'pgp-inline-encrypted' | 'pgp-inline-signed' | 'pgp-mime-encrypted' | 'pgp-mime-signed' | 'pgp-encrypted-file' | 'pgp-signature-file' | null;
   supported: boolean;
@@ -23,7 +25,7 @@ export function detectPgp(
     const { plainText, htmlText } = extractEmailContent(bodyStructure, bodyValues);
     const contentToTest = plainText || textBody || '';
 
-    if (contentToTest.includes('-----BEGIN PGP MESSAGE-----')) {
+    if (contentToTest.includes(BEGIN_PGP_MESSAGE)) {
       return { type: 'pgp-inline-encrypted', supported: true, htmlBody: htmlText, textBody: contentToTest };
     }
     if (contentToTest.includes('-----BEGIN PGP SIGNED MESSAGE-----')) {

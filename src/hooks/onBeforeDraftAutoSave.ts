@@ -5,6 +5,18 @@ import {
   getDefaultPublicKeyForEncryption
 } from '../storage.ts';
 import {config, settings} from '../shared.ts';
+import { isOnlyArmoredPgpMessage } from '../pgp/normalize.ts';
+
+const HIDDEN_TYPE = 'application/octet-stream';
+const HIDDEN_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function hideAttachment<T extends { name: string; type: string }>(a: T): T {
+  return { ...a, name: generateUUID(), type: HIDDEN_TYPE };
+}
+
+function isHiddenAttachment(a: { name: string; type: string }): boolean {
+  return HIDDEN_NAME.test(a.name) && a.type === HIDDEN_TYPE;
+}
 
 interface AlmostSavedDraft{
    to: string[],
@@ -27,23 +39,23 @@ interface AlmostSavedDraft{
   if(!key) return draft; // If no key is found, return the draft as is
   const modifiedDraft = JSON.parse(JSON.stringify(draft)) as AlmostSavedDraft;
 
-  if (modifiedDraft.attachments && modifiedDraft.attachments.length > 0) {
+  const textIsCiphertext = isOnlyArmoredPgpMessage(modifiedDraft.body)
+    && !(modifiedDraft.attachments ?? []).some((a) => !isHiddenAttachment(a));
+
+  if (!textIsCiphertext && modifiedDraft.attachments && modifiedDraft.attachments.length > 0) {
 
   const metadataMap: Record<string, { originalName: string; originalType: string }> = {};
 
   modifiedDraft.attachments = modifiedDraft.attachments.map((attachement) => {
-    const randomName = `${generateUUID()}`; 
-    
-    metadataMap[randomName] = {
+    if (isHiddenAttachment(attachement)) return attachement;
+    const hidden = hideAttachment(attachement);
+
+    metadataMap[hidden.name] = {
       originalName: attachement.name,
       originalType: attachement.type
     };
 
-    return {
-      ...attachement,
-      name: randomName,
-      type: 'application/octet-stream'
-    };
+    return hidden;
   });
 
   const metadataJson = JSON.stringify(metadataMap);
@@ -51,17 +63,19 @@ interface AlmostSavedDraft{
 
   modifiedDraft.body = (modifiedDraft.body || '') + metadataPayload;
   }
-  const encoder = new TextEncoder();
-  const bodyBytes = encoder.encode(modifiedDraft.body);
+  if (!textIsCiphertext) {
+    const encoder = new TextEncoder();
+    const bodyBytes = encoder.encode(modifiedDraft.body);
 
-  const encryptedBodyBlob = await pgpEncrypt(
-      bodyBytes, 
-      [], 
-      key
-    );
-  modifiedDraft.body = await encryptedBodyBlob.text();
+    const encryptedBodyBlob = await pgpEncrypt(
+        bodyBytes, 
+        [], 
+        key
+      );
+    modifiedDraft.body = await encryptedBodyBlob.text();
+  }
 
-  if (modifiedDraft.htmlBody) {
+  if (modifiedDraft.htmlBody && !isOnlyArmoredPgpMessage(modifiedDraft.htmlBody)) {
     const encoder = new TextEncoder();
     const htmlBytes = encoder.encode(modifiedDraft.htmlBody);
     

@@ -137,6 +137,10 @@ export async function unlockedDecryptMaps() {
   return { keyRecords: recs, unlockedKeys };
 }
 
+export async function unlockedKeyFor(keyRecordId: string): Promise<string | undefined> {
+  return (await fetchKeyFromBackground(keyRecordId))?.unlockedPrivateKey;
+}
+
 export function generateSalt() : ArrayBuffer{
   return crypto.getRandomValues(new Uint8Array(32)).buffer as ArrayBuffer;
 }

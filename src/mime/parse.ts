@@ -1,3 +1,5 @@
+import { BEGIN_PGP_MESSAGE, isOnlyArmoredPgpMessage } from '../pgp/normalize.ts';
+
 /**
  * Minimal RFC 5322 / MIME parser adapted for OpenPGP.
  * Handles the inner structure recovered after decryption/verification, 
@@ -46,7 +48,7 @@ export function parseMime(bytes: Uint8Array): ParseMimeResult {
   // ── Specific PGP Inline Case ──────────────────────────────────────
   // Payload itself is armored, not just quoting armor
   const head = text.trimStart();
-  if (head.startsWith('-----BEGIN PGP MESSAGE-----') || head.startsWith('-----BEGIN PGP SIGNED MESSAGE-----')) {
+  if (head.startsWith(BEGIN_PGP_MESSAGE) || head.startsWith('-----BEGIN PGP SIGNED MESSAGE-----')) {
     return parsePgpInline(decoder.decode(bytes));
   }
 
@@ -77,14 +79,8 @@ export function parseMime(bytes: Uint8Array): ParseMimeResult {
 /** Handles a plain text block containing PGP without complex MIME structure */
 /** Returns the inner PGP message if the whole payload is one, else null. */
 export function findNestedPgpMessage(bytes: Uint8Array): { armored: string; inline: boolean } | null {
-  const BEGIN = '-----BEGIN PGP MESSAGE-----';
-  const END = '-----END PGP MESSAGE-----';
-  // Exactly one armor block and nothing else; indexOf keeps it linear
-  const singleArmor = (s: string) => {
-    const t = s.trim();
-    const end = t.startsWith(BEGIN) ? t.indexOf(END) : -1;
-    return end >= 0 && end + END.length === t.length ? t : undefined;
-  };
+  // Exactly one armor block and nothing else
+  const singleArmor = (s: string) => (isOnlyArmoredPgpMessage(s) ? s.trim() : undefined);
   const text = binaryString(bytes);
   const bare = singleArmor(text);
   if (bare) return { armored: bare, inline: true };
