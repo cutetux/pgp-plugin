@@ -77,7 +77,6 @@ export function useSettingsLogic() {
   }, []);
   
   const refresh = useCallback(async () => {
-    console.log("Refreshing keys and certs for account:", selectedAccountId);
     const [k] = await Promise.all([listKeyRecords(selectedAccountId)]);
     setKeys(k);
     
@@ -465,7 +464,6 @@ export function useSettingsLogic() {
   }
 
   async function handleSearchAndImportKey(e?: React.FormEvent) {
-    console.log("handleSearchAndImportKey called");
     if (e) e.preventDefault();
     if (!searchEmail || !searchEmail.includes('@')) return;
     setBusy(true);
@@ -929,20 +927,16 @@ export function useSettingsLogic() {
   }
 
   async function onMigrate(sourceAccountId: string){
-    console.log("Migrating keys from account:", sourceAccountId);
     const records = await listKeyRecords();
     const currentAccountId =  await getCurrentAccountId();
     for (const rec of records){
-      console.log("Checking key record:", rec.id, "for account:", rec.accountId);
 
       if(rec.accountId === sourceAccountId){
         const updatedKey = {
           ...rec,
           accountId: currentAccountId
         };
-        console.log("Migrating key record:", rec.id, "to account:", currentAccountId);
         await saveKeyRecord(updatedKey);
-        console.log("Migrated key record:", rec.id, "to account:", currentAccountId);
       }
     }
     await refresh();

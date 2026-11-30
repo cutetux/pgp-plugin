@@ -115,7 +115,6 @@ export async function lookup(rawEmail: string, opts?: KeyServerOptions): Promise
   const wkdResult: WkdResult = await host.crypto.getPublicKeyFromWKD(normalizedEmail);
   if (wkdResult.status === 'FOUND') {
     host.log.info(`WKD lookup successful for ${normalizedEmail}`);
-    console.log(`WKD lookup for ${wkdResult}`);
     const candidate = new TextDecoder().decode(wkdResult.rawKey);
     if(wkdResult.type == 'BINARY' && wkdResult.rawKey) {
       const key = await openpgp.readKey({ binaryKey: new Uint8Array(wkdResult.rawKey) });

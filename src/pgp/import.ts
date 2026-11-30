@@ -123,7 +123,6 @@ export async function importOpenPgpPrivateKey(
  */
 export async function unlockPrivateKey(record: KeyRecord, passphrase: string, automated?: boolean, withoutIndex?: boolean): Promise<UnlockResult> {
   // 1. Dérivation de la clé de déballage pour la clé PGP
-  console.log('Unlocking private key for record ID:', record.id);
   let masterKey: CryptoKey | undefined;
   let PGPWrappingKey: CryptoKey | undefined;
   let aesKey: CryptoKey | undefined;

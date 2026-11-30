@@ -73,7 +73,6 @@ export function AccountState(props: AccountStateProps) {
         // 2. Encryption At Rest check
         let isAtRestEnabled = false;
         const atRestConfig = await host.crypto.getEncryptionAtRest();
-        console.log(atRestConfig);
         isAtRestEnabled = atRestConfig.type !== 'Disabled';
 
         // fallback : sometimes, when starting the app, host says Disabled but it is false, so we check the keys.
